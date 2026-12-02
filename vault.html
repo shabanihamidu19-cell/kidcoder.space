@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KIDCODER SECRET VAULT</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0a0a0b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="vault.css" />
+  <!-- Supabase JS (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+</head>
+<body>
+
+  <!-- ========== LOGIN SCREEN ========== -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <h1>KIDCODER VAULT</h1>
+        <p>Private Digital Archive</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" required autocomplete="username" placeholder="admin@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" required autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" id="loginBtn">
+          <span id="loginBtnText">Sign In</span>
+          <span id="loginSpinner" class="spinner hidden"></span>
+        </button>
+        <p class="error-msg" id="loginError"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== DASHBOARD ========== -->
+  <div id="dashboard" class="dashboard">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="btn btn-ghost btn-sm" id="menuToggle" aria-label="Toggle folders">☰</button>
+        <h1>SECRET VAULT</h1>
+        <span class="badge">PRIVATE</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" id="logoutBtn">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <!-- Sidebar / Folder tree -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <h2>Folders</h2>
+          <button class="btn btn-ghost btn-sm" id="newFolderBtn" style="width:100%">+ New Folder</button>
+        </div>
+        <div class="folder-tree" id="folderTree">
+          <!-- Populated by JS -->
+        </div>
+        <div class="sidebar-footer">
+          <button class="btn btn-ghost btn-sm" id="refreshBtn" style="width:100%">↻ Refresh</button>
+        </div>
+      </aside>
+
+      <!-- Main content -->
+      <div class="content">
+        <div class="content-header">
+          <div class="breadcrumb" id="breadcrumb">All Files</div>
+          <div class="search-box">
+            <span class="search-icon">⌕</span>
+            <input type="search" id="searchInput" placeholder="Search files..." />
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm" id="uploadBtn">↑ Upload</button>
+            <input type="file" id="fileInput" multiple hidden />
+          </div>
+        </div>
+
+        <div class="stats-bar" id="statsBar">
+          <div class="stat">Files: <strong id="statFiles">0</strong></div>
+          <div class="stat">Storage: <strong id="statStorage">0 B</strong></div>
+          <div class="stat">Folders: <strong id="statFolders">0</strong></div>
+        </div>
+
+        <div class="file-list-container">
+          <!-- Drag & drop zone -->
+          <div class="upload-zone" id="uploadZone">
+            <div style="font-size:2rem">📁</div>
+            <p>Drag & drop files here or click Upload</p>
+            <p style="font-size:0.8rem;margin-top:4px;opacity:0.7">PDF, ZIP, HTML, CSS, JS, TXT, DOC, Images, Videos</p>
+          </div>
+
+          <div id="uploadProgress" class="upload-progress hidden"></div>
+
+          <div id="fileList" class="file-grid">
+            <!-- Populated by JS -->
+          </div>
+
+          <div id="emptyState" class="empty-state hidden">
+            <div class="icon">📂</div>
+            <p>No files in this folder yet.</p>
+            <p style="font-size:0.85rem;margin-top:8px">Upload something to get started.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Folder Modal -->
+  <div class="modal-overlay" id="folderModal">
+    <div class="modal">
+      <h3>Create New Folder</h3>
+      <div class="form-group">
+        <label for="folderName">Folder name</label>
+        <input type="text" id="folderName" placeholder="e.g. MY_NOTES" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancelFolderBtn">Cancel</button>
+        <button class="btn btn-primary" id="createFolderBtn">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Modal -->
+  <div class="modal-overlay" id="renameModal">
+    <div class="modal">
+      <h3>Rename File</h3>
+      <div class="form-group">
+        <label for="renameInput">New name</label>
+        <input type="text" id="renameInput" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancelRenameBtn">Cancel</button>
+        <button class="btn btn-primary" id="confirmRenameBtn">Rename</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview Modal -->
+  <div class="modal-overlay preview-modal" id="previewModal">
+    <div class="modal">
+      <h3 id="previewTitle">Preview</h3>
+      <div class="preview-content" id="previewContent"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closePreviewBtn">Close</button>
+        <button class="btn btn-primary" id="downloadFromPreviewBtn">Download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="vault.js"></script>
+</body>
+</html>
