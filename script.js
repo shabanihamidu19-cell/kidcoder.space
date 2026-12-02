@@ -9,7 +9,34 @@ document.addEventListener('DOMContentLoaded', () => {
       heroPhotos[current].classList.remove('active');
       current = (current + 1) % heroPhotos.length;
       heroPhotos[current].classList.add('active');
-    }, 4500); // every 4.5s
+    }, 4500); // generational 4.5s
+  }
+
+  // === SECRET VAULT ENTRY (invisible, no visual indication) ===
+  // Seven consecutive clicks on the FIRST personal profile photo
+  const firstHeroPhoto = document.querySelector('.hero-series .hero-photo[data-index="0"]') 
+                      || document.querySelector('.hero-series .hero-photo');
+  if (firstHeroPhoto) {
+    let clickCount = 0;
+    let clickTimer = null;
+
+    firstHeroPhoto.addEventListener('click', (e) => {
+      // Do not stop propagation or prevent default — keep normal behavior intact
+      clickCount++;
+
+      if (clickTimer) clearTimeout(clickTimer);
+
+      clickTimer = setTimeout(() => {
+        clickCount = 0; // reset after 2.5s of inactivity
+      }, 2500);
+
+      if (clickCount >= 7) {
+        clickCount = 0;
+        clearTimeout(clickTimer);
+        // Redirect to private vault (auth still required)
+        window.location.href = 'vault.html';
+      }
+    });
   }
 
   // Mobile menu
